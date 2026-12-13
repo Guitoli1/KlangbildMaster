@@ -1,0 +1,51 @@
+name: macOS Build (AU + VST3)
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 60
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: "Konfigurieren (Universal: Apple Silicon + Intel)"
+        run: >
+          cmake -B build -G Xcode
+          -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64"
+          -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0
+
+      - name: Kompilieren
+        run: cmake --build build --config Release --parallel 4
+
+      - name: Ad-hoc signieren
+        run: |
+          cd build/KlangbildMaster_artefacts/Release
+          codesign --force --deep --sign - "AU/Klangbild Master.component"
+          codesign --force --deep --sign - "VST3/Klangbild Master.vst3"
+          codesign --force --deep --sign - "Standalone/Klangbild Master.app"
+
+      - name: Paket schnüren
+        run: |
+          mkdir -p dist
+          cd build/KlangbildMaster_artefacts/Release
+          ditto -c -k --sequesterRsrc --keepParent "AU/Klangbild Master.component"  "$GITHUB_WORKSPACE/dist/Klangbild-Master-AU.zip"
+          ditto -c -k --sequesterRsrc --keepParent "VST3/Klangbild Master.vst3"      "$GITHUB_WORKSPACE/dist/Klangbild-Master-VST3.zip"
+          ditto -c -k --sequesterRsrc --keepParent "Standalone/Klangbild Master.app" "$GITHUB_WORKSPACE/dist/Klangbild-Master-Standalone.zip"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Klangbild-Master-macOS
+          path: dist/
+
+      # Apples offizieller AU-Test (derselbe, den Logic Pro beim Scannen macht)
+      - name: AU-Validierung (auval)
+        run: |
+          mkdir -p ~/Library/Audio/Plug-Ins/Components
+          cp -R "build/KlangbildMaster_artefacts/Release/AU/Klangbild Master.component" ~/Library/Audio/Plug-Ins/Components/
+          killall -9 AudioComponentRegistrar || true
+          sleep 3
+          auval -v aufx Kbms Klbd
