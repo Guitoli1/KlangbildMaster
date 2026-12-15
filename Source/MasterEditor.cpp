@@ -10,7 +10,7 @@ namespace
 {
 juce::String u8 (const char* s) { return juce::String (juce::CharPointer_UTF8 (s)); }
 const juce::Colour graphite (0xff2b2d31), steel (0xffc9ccd1);
-constexpr int W = 1440, H = 1000;
+constexpr int W = 1360, H = 880;
 constexpr int tileY = 96, powerY = 138;
 }
 
