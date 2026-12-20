@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.22)
 
-project(KlangbildMaster VERSION 1.0.0)
+project(KlangbildMaster VERSION 1.1.0)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -29,6 +29,7 @@ juce_add_plugin(KlangbildMaster
     PLUGIN_CODE Kbms
     FORMATS ${KB_FORMATS}
     PRODUCT_NAME "Klangbild Master"
+    PLUGIN_NAME "KB Master"
     IS_SYNTH FALSE
     NEEDS_MIDI_INPUT FALSE
     NEEDS_MIDI_OUTPUT FALSE
