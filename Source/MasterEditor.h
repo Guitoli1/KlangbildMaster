@@ -4,6 +4,8 @@
 #include "MasterProcessor.h"
 #include "VintageUI.h"
 #include "PresetBar.h"
+#include "RackStyle.h"
+#include "MasterRack.h"
 
 class MasterAudioProcessorEditor : public juce::AudioProcessorEditor, private juce::Timer, private juce::ComponentListener
 {
@@ -22,6 +24,7 @@ private:
     {
         juce::TextButton key;
         juce::ToggleButton power;
+        kb::TileMeter meter;             // Leuchtleiste am unteren Rand der Kachel
         std::unique_ptr<ButtonAttachment> attachment;
     };
 
@@ -65,12 +68,21 @@ private:
     juce::Rectangle<int> overview;
     std::array<juce::Rectangle<int>, 4> grGroups;
 
+    // Ansicht: RACK (alle aktiven Module als Streifen) oder EINZELN (ein Modul groß)
+    juce::TextButton rackButton, singleButton;
+    MasterRackModel rackModel { proc };
+    kb::RackView rackView { rackModel, lnf, kb::RackTheme::lacquer (rack::lacquer) };
+    kb::RackLevels levels { MasterAudioProcessor::numItems };
+    bool rackMode = false;
+    void setRackMode (bool);
+    juce::Rectangle<int> contentArea() const { return rackMode ? rackArea : moduleArea; }
+
     juce::Component moduleHolder;
     kb::PresetBar modulePresets;
     std::unique_ptr<juce::AudioProcessorEditor> moduleEditor;
     int selected = -1;
 
-    juce::Rectangle<int> moduleArea;
+    juce::Rectangle<int> moduleArea, rackArea;
     juce::Image tolexImage;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (MasterAudioProcessorEditor)

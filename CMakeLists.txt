@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.22)
 
-project(KlangbildMaster VERSION 1.1.0)
+project(KlangbildMaster VERSION 1.2.0)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -58,6 +58,8 @@ set(MODULE_SOURCES
 target_sources(KlangbildMaster PRIVATE
     Source/MasterProcessor.cpp
     Source/MasterEditor.cpp
+    Source/MasterRack.cpp
+    Shared/RackView.cpp
     Shared/VintageUI.cpp
     ${MODULE_SOURCES})
 

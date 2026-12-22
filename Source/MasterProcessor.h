@@ -55,6 +55,9 @@ public:
     Reduction getReductions() const;
 
     juce::AudioProcessorValueTreeState apvts;
+    // Spitzenpegel am Eingang und hinter jedem Modul für die Anzeigen (Oberfläche holt sie mit exchange ab)
+    std::array<std::atomic<float>, numItems> itemPeak {};
+    std::atomic<float> inputPeak { 0 };
     std::atomic<float> vuL { 0 }, vuR { 0 }, meterL { 0 }, meterR { 0 };
     std::atomic<float> matchDb { 0 };     // Lautheitsunterschied Kette − Eingang (für den Vergleich)
 

@@ -326,10 +326,16 @@ void MasterAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce:
     else
         smSwap.setTargetValue (1.0f);
 
+    auto notePeak = [&stereo, n] (std::atomic<float>& target)
+    {
+        target.store (juce::jmax (target.load (std::memory_order_relaxed), stereo.getMagnitude (0, n)), std::memory_order_relaxed);
+    };
+    notePeak (inputPeak);
     int chainLatency = 0;
     for (int item : unpack (activeOrder))
     {
         processItem (item, stereo, n);
+        if (isItemOn (item)) notePeak (itemPeak[(size_t) item]);
         if (isItemOn (item)) chainLatency += fx[(size_t) item].processor->getLatencySamples();
     }
 
@@ -369,8 +375,11 @@ void MasterAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce:
     dryWrite = (dryWrite + n) & (dsize - 1);
 
     // feste Enden: Lautheit misst, Referenz schaltet auf Wunsch zum Referenzsong
-    processItem (lautheit, stereo, n);
-    processItem (referenz, stereo, n);
+    for (int item : { (int) lautheit, (int) referenz })
+    {
+        processItem (item, stereo, n);
+        if (isItemOn (item)) notePeak (itemPeak[(size_t) item]);
+    }
 
     float pkL = 0, pkR = 0;
     const float* L = stereo.getReadPointer (0);

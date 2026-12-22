@@ -8,6 +8,12 @@ Die komplette Mastering-Kette in einem Plugin – **Pult → Opto → Bus → Tr
 
 ## Bedienung
 
+- **Ansicht RACK / EINZELN:** *RACK* zeigt alle eingeschalteten Module gleichzeitig als flache Streifen in Signal-Reihenfolge –
+  mit den wichtigsten Reglern, Programm-Menü und Pegelanzeige (EIN, AUS, Pegelreduktion). Klick auf den Namen öffnet das Modul groß.
+- **Leuchtleisten in den Kacheln:** grün = Pegel hinter dem Modul, blau = Pegelreduktion.
+
+![Rack-Ansicht](docs/rack.png)
+
 - **Kacheln oben:** anklicken = darunter erscheint die vollständige Oberfläche des Moduls (wie im Einzel-Plugin),
   Kippschalter = an/aus (knackfrei, ausgeschaltete Module kosten keine Rechenleistung).
 - **Umstecken per Ziehen:** Pult, Opto, Bus, Trio, Weite und Limit lassen sich in jede Reihenfolge ziehen –

@@ -1,4 +1,5 @@
 #include "MasterEditor.h"
+#include "ScaledEditor.h"
 #include "../Modules/Opto/PluginProcessor.h"
 #include "../Modules/Bus/PluginProcessor.h"
 #include "../Modules/Trio/PluginProcessor.h"
@@ -32,6 +33,7 @@ MasterAudioProcessorEditor::MasterAudioProcessorEditor (MasterAudioProcessor& p)
             t.key.setMouseCursor (juce::MouseCursor::DraggingHandCursor);
             t.key.setTooltip (u8 ("Klicken: bearbeiten \xc2\xb7 Ziehen: in der Kette verschieben"));
         }
+        t.key.addAndMakeVisible (t.meter);
         addAndMakeVisible (t.key);
         t.power.setButtonText ("x");
         t.power.getProperties().set ("lamp", (int) lampRed.getARGB());
@@ -50,6 +52,7 @@ MasterAudioProcessorEditor::MasterAudioProcessorEditor (MasterAudioProcessor& p)
         proc.setCurrentProgram (programBox.getSelectedId() - 1);
         shownOrder = proc.getOrder();
         layoutTiles (shownOrder);
+        if (rackMode) return;     // die Streifen folgen den Parametern von selbst
         const int s = selected;
         selected = -1;
         selectModule (s);
@@ -98,13 +101,35 @@ MasterAudioProcessorEditor::MasterAudioProcessorEditor (MasterAudioProcessor& p)
             mixAttachments[k] = std::make_unique<SliderAttachment> (*trees[k], "mix", s);
     }
 
+    for (auto* b : { &rackButton, &singleButton })
+    {
+        b->getProperties().set ("noLamp", true);
+        b->setColour (juce::TextButton::buttonOnColourId, gold);
+        addAndMakeVisible (*b);
+    }
+    rackButton.setButtonText ("RACK");
+    rackButton.setTooltip ("Alle eingeschalteten Module untereinander zeigen");
+    singleButton.setButtonText ("EINZELN");
+    singleButton.setTooltip (juce::String (juce::CharPointer_UTF8 ("Ein Modul gro\xc3\x9f zeigen")));
+    auto choose = [this] (bool on)
+    {
+        setRackMode (on);
+        proc.apvts.state.setProperty ("rack", on, nullptr);
+        kb::ScaledEditor::sharedSettings().setValue ("masterRack", on);   // Vorgabe für neue Instanzen
+    };
+    rackButton.onClick   = [choose] { choose (true); };
+    singleButton.onClick = [choose] { choose (false); };
+    rackView.onOpen = [this, choose] (int item) { selected = item; choose (false); };
+    addChildComponent (rackView);
+
     addAndMakeVisible (vuLeft);
     addAndMakeVisible (vuRight);
     addAndMakeVisible (moduleHolder);
     addAndMakeVisible (modulePresets);
 
     setSize (W, H);
-    selectModule (juce::jlimit (0, numItems - 1, (int) proc.apvts.state.getProperty ("selected", (int) MasterAudioProcessor::limit)));
+    selected = juce::jlimit (0, numItems - 1, (int) proc.apvts.state.getProperty ("selected", (int) MasterAudioProcessor::limit));
+    setRackMode ((bool) proc.apvts.state.getProperty ("rack", kb::ScaledEditor::sharedSettings().getBoolValue ("masterRack", false)));
     startTimerHz (30);
 }
 
@@ -116,9 +141,32 @@ MasterAudioProcessorEditor::~MasterAudioProcessorEditor()
     setLookAndFeel (nullptr);
 }
 
+void MasterAudioProcessorEditor::setRackMode (bool on)
+{
+    rackMode = on;
+    rackButton.setToggleState (on, juce::dontSendNotification);
+    singleButton.setToggleState (! on, juce::dontSendNotification);
+    modulePresets.setVisible (! on);
+    moduleHolder.setVisible (! on);
+    for (auto& k : mixKnobs) k.setVisible (! on);     // im Rack steckt der Mix in den Streifen
+    rackView.setVisible (on);
+    if (on)
+    {
+        if (moduleEditor != nullptr) moduleEditor->removeComponentListener (this);
+        moduleEditor.reset();
+        for (auto& t : tiles)
+            t.key.setToggleState (false, juce::dontSendNotification);
+        rackView.clearReveal();
+        rackView.sync();
+        repaint();
+    }
+    else
+        selectModule (selected);
+}
+
 void MasterAudioProcessorEditor::selectModule (int index)
 {
-    if (index == selected && moduleEditor != nullptr)
+    if (index == selected && ! rackMode && moduleEditor != nullptr)
         return;
     selected = index;
     proc.apvts.state.setProperty ("selected", index, nullptr);
@@ -127,6 +175,11 @@ void MasterAudioProcessorEditor::selectModule (int index)
 
     if (moduleEditor != nullptr) moduleEditor->removeComponentListener (this);
     moduleEditor.reset();
+    if (rackMode)
+    {
+        rackView.reveal (index);
+        return;
+    }
     auto* module = proc.getItemProcessor (index);
     moduleEditor.reset (module->createEditorIfNeeded());
     const juce::String title (MasterAudioProcessor::itemInfos()[(size_t) index].title);
@@ -171,6 +224,14 @@ void MasterAudioProcessorEditor::timerCallback()
         programBox.setSelectedId (proc.getCurrentProgram() + 1, juce::dontSendNotification);
 
     constexpr float dt = 1.0f / 30.0f;
+    levels.update (rackModel, proc.inputPeak, proc.itemPeak.data(), dt);
+    for (int i = 0; i < rackModel.numItems(); ++i)
+        tiles[(size_t) i].meter.set (levels.outDb[(size_t) i], levels.reduction[(size_t) i], rackModel.isOn (i));
+    if (rackMode)
+    {
+        rackView.sync();
+        rackView.update (levels);
+    }
     vuLeft.update (proc.vuL.load(), proc.meterL.exchange (0.0f), dt);
     vuRight.update (proc.vuR.load(), proc.meterR.exchange (0.0f), dt);
 
@@ -179,7 +240,7 @@ void MasterAudioProcessorEditor::timerCallback()
     auto follow = [] (float& s, float v) { s = v > s ? v : s + (v - s) * 0.25f; };
     follow (shownGr.opto, r.opto); follow (shownGr.bus, r.bus); follow (shownGr.trioLow, r.trioLow);
     follow (shownGr.trioMid, r.trioMid); follow (shownGr.trioHigh, r.trioHigh); follow (shownGr.limit, r.limit);
-    repaint (overview.expanded (4));
+    if (! rackMode) repaint (overview.expanded (4));
 
     const juce::String cmpText = proc.apvts.getRawParameterValue ("compare")->load() > 0.5f
         ? u8 ("UNBEARBEITET (") + (proc.matchDb.load() >= 0 ? "+" : "") + juce::String (proc.matchDb.load(), 1) + " dB)"
@@ -210,6 +271,7 @@ void MasterAudioProcessorEditor::layoutTiles (const Order& order, int skipItem)
         auto& t = tiles[(size_t) item];
         const auto b = tileBounds (pos);
         t.key.setBounds (b);
+        t.meter.setBounds (7, b.getHeight() - 11, b.getWidth() - 14, 9);
         t.power.setBounds (b.getCentreX() - 46, powerY, 92, 32);
     };
     for (int pos = 0; pos < numMovable; ++pos)
@@ -318,8 +380,9 @@ void MasterAudioProcessorEditor::paint (juce::Graphics& g)
     g.drawText ("MASTER", juce::Rectangle<float> (logoArea.getX() + sw + 12.0f, 24.0f, 200.0f, 32.0f), juce::Justification::centredLeft);
     g.setColour (steel.withAlpha (0.45f));
     g.setFont (lnf.labelFontRegular (12.0f));
-    g.drawText (u8 ("Klicken: bearbeiten \xc2\xb7 Ziehen: in der Kette verschieben \xc2\xb7 Lautheit und Referenz bleiben am Ende"),
-                juce::Rectangle<float> (34.0f, 66.0f, 640.0f, 16.0f), juce::Justification::centredLeft);
+    g.drawText (rackMode ? u8 ("Name im Streifen anklicken: gro\xc3\x9f \xc3\xb6" "ffnen \xc2\xb7 Kachel ziehen: verschieben")
+                         : u8 ("Klicken: bearbeiten \xc2\xb7 Ziehen: in der Kette verschieben \xc2\xb7 Lautheit und Referenz bleiben am Ende"),
+                juce::Rectangle<float> (34.0f, 70.0f, 640.0f, 16.0f), juce::Justification::centredLeft);
 
     // Beschriftungen Kopfzeile
     g.setColour (gold.withAlpha (0.85f));
@@ -358,7 +421,8 @@ void MasterAudioProcessorEditor::paint (juce::Graphics& g)
         g.drawRoundedRectangle (tileBounds (pos).toFloat().expanded (3.0f), 6.0f, 1.5f);
     }
 
-    // Kompressor-Übersicht
+    // Kompressor-Übersicht (im Rack zeigen die Streifen Reduktion und Mix selbst)
+    if (! rackMode)
     {
         const auto ov = overview.toFloat();
         g.setColour (juce::Colour (0xff15171a));
@@ -420,13 +484,14 @@ void MasterAudioProcessorEditor::paint (juce::Graphics& g)
     }
 
     // Rahmen um den Modulbereich
-    const auto ma = moduleArea.toFloat().expanded (6.0f);
+    const auto area = contentArea();
+    const auto ma = area.toFloat().expanded (6.0f);
     g.setColour (juce::Colours::black.withAlpha (0.5f));
     g.fillRoundedRectangle (ma.translated (0, 2.0f), 10.0f);
     g.setGradientFill (juce::ColourGradient (steel.brighter (0.1f), 0, ma.getY(), steel.darker (0.8f), 0, ma.getBottom(), false));
     g.drawRoundedRectangle (ma, 10.0f, 2.0f);
     g.setColour (juce::Colour (0xff0c0d0f));
-    g.fillRoundedRectangle (moduleArea.toFloat(), 6.0f);
+    g.fillRoundedRectangle (area.toFloat(), 6.0f);
 }
 
 void MasterAudioProcessorEditor::resized()
@@ -434,9 +499,11 @@ void MasterAudioProcessorEditor::resized()
     vuRight.setBounds (W - 24 - 150, 4, 150, 86);
     vuLeft.setBounds (W - 24 - 150 - 10 - 150, 4, 150, 86);
     outSlider.setBounds (W - 24 - 320 - 86, 10, 74, 70);
-    refButton.setBounds (W - 24 - 320 - 86 - 140, 40, 124, 30);
-    compareButton.setBounds (W - 24 - 320 - 86 - 140 - 214, 40, 200, 30);
-    programBox.setBounds (W - 24 - 320 - 86 - 140 - 214 - 290, 40, 270, 30);
+    rackButton.setBounds (282, 40, 56, 30);
+    singleButton.setBounds (340, 40, 66, 30);
+    programBox.setBounds (420, 40, 212, 30);
+    compareButton.setBounds (646, 40, 160, 30);
+    refButton.setBounds (814, 40, 104, 30);
     layoutTiles (shownOrder);
 
     overview = { 24, 190, W - 48, 78 };
@@ -451,6 +518,8 @@ void MasterAudioProcessorEditor::resized()
 
     modulePresets.setBounds (16, 278, W - 32, kb::PresetBar::height);
     moduleArea = { 16, 278 + kb::PresetBar::height + 10, W - 32, H - 278 - kb::PresetBar::height - 10 - 14 };
+    rackArea = { 16, 200, W - 32, H - 200 - 14 };
+    rackView.setBounds (rackArea);
     renderTolex();
     layoutModuleEditor();
 }
