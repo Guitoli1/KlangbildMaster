@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.22)
 
-project(KlangbildMaster VERSION 1.2.0)
+project(KlangbildMaster VERSION 1.3.0)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -52,6 +52,7 @@ set(MODULE_SOURCES
     Modules/Trio/PluginProcessor.cpp     Modules/Trio/PluginEditor.cpp
     Modules/Weite/PluginProcessor.cpp    Modules/Weite/PluginEditor.cpp
     Modules/Limit/PluginProcessor.cpp    Modules/Limit/PluginEditor.cpp
+    Modules/Samt/PluginProcessor.cpp     Modules/Samt/PluginEditor.cpp
     Modules/Lautheit/PluginProcessor.cpp Modules/Lautheit/PluginEditor.cpp
     Modules/Referenz/PluginProcessor.cpp Modules/Referenz/PluginEditor.cpp)
 
@@ -60,6 +61,7 @@ target_sources(KlangbildMaster PRIVATE
     Source/MasterEditor.cpp
     Source/MasterRack.cpp
     Shared/RackView.cpp
+    Shared/PanelEditor.cpp
     Shared/VintageUI.cpp
     ${MODULE_SOURCES})
 
@@ -67,6 +69,7 @@ target_include_directories(KlangbildMaster PRIVATE Source Shared)
 
 target_compile_definitions(KlangbildMaster PUBLIC
     KB_EMBEDDED=1
+    KB_PANEL_COLOUR=0xff3f4247
     JUCE_WEB_BROWSER=0
     JUCE_USE_CURL=0
     JUCE_VST3_CAN_REPLACE_VST2=0

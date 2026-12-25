@@ -3,7 +3,7 @@
 #include <juce_audio_processors/juce_audio_processors.h>
 #include "LoudnessDsp.h"
 
-// Klangbild Master: die Mastering-Plugins als eine Kette. Pult, Opto, Bus, Trio, Weite und Limit lassen sich
+// Klangbild Master: die Mastering-Plugins als eine Kette. Pult, Samt, Opto, Bus, Trio, Weite und Limit lassen sich
 // per Ziehen umstecken; Lautheit (Messung) und Referenz (A/B) stehen fest am Ende.
 // Dazu: Übersicht aller Pegelreduktionen, Vergleich bei gleicher Lautheit und Master-Presets.
 class MasterAudioProcessor : public juce::AudioProcessor, private juce::Timer
@@ -37,12 +37,12 @@ public:
     void setStateInformation (const void* data, int sizeInBytes) override;
 
     //==========================================================================
-    static constexpr int numItems = 8, numMovable = 6;
-    enum Item { pult = 0, opto, bus, trio, weite, limit, lautheit, referenz };
+    static constexpr int numItems = 9, numMovable = 7;
+    enum Item { pult = 0, opto, bus, trio, weite, limit, samt, lautheit, referenz };
     struct ItemInfo { const char* id; const char* title; bool defaultOn; };
     static const std::array<ItemInfo, numItems>& itemInfos();
     using Order = std::array<int, numMovable>;
-    static Order defaultOrder() { return { pult, opto, bus, trio, weite, limit }; }
+    static Order defaultOrder() { return { pult, samt, opto, bus, trio, weite, limit }; }
     static juce::String onParamID (int item) { return juce::String ("on_") + itemInfos()[(size_t) item].id; }
 
     bool isItemOn (int item) const { return onParams[(size_t) item]->load() > 0.5f; }

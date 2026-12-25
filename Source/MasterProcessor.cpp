@@ -8,6 +8,7 @@
 #include "../Modules/Trio/PluginProcessor.h"
 #include "../Modules/Weite/PluginProcessor.h"
 #include "../Modules/Limit/PluginProcessor.h"
+#include "../Modules/Samt/PluginProcessor.h"
 #include "../Modules/Lautheit/PluginProcessor.h"
 #include "../Modules/Referenz/PluginProcessor.h"
 
@@ -21,7 +22,7 @@ struct ModuleSetting { int item; int program; std::vector<std::pair<const char*,
 struct MasterPreset
 {
     const char* name;
-    std::array<bool, MasterAudioProcessor::numItems> on;
+    std::array<bool, MasterAudioProcessor::numItems> on;     // Reihenfolge wie MasterAudioProcessor::Item
     MasterAudioProcessor::Order order;
     std::vector<ModuleSetting> modules;
 };
@@ -29,30 +30,33 @@ struct MasterPreset
 using M = MasterAudioProcessor;
 const std::vector<MasterPreset>& masterPresets()
 {
-    //                                                       pult  opto   bus   trio  weite limit laut  ref
+    //                                                       pult  opto   bus   trio  weite limit  samt  laut  ref
     static const std::vector<MasterPreset> p = {
-        { "Neutral \xe2\x80\x93 nur messen",                 { false, false, false, false, false, true,  true, true }, M::defaultOrder(),
+        { "Neutral \xe2\x80\x93 nur messen",                 { false, false, false, false, false, true,  false, true, true }, M::defaultOrder(),
           { { M::limit, 5, {} }, { M::lautheit, 0, {} } } },
-        { "Soul \xe2\x80\x93 warm & breit",                  { true,  true,  true,  false, true,  true,  true, true }, M::defaultOrder(),
+        { "Soul \xe2\x80\x93 warm & breit",                  { true,  true,  true,  false, true,  true,  false, true, true }, M::defaultOrder(),
           { { M::pult, 6, {} }, { M::opto, 0, { { "pr", 25 }, { "mix", 60 }, { "emphasis", 0 } } },
             { M::bus, 1, { { "mix", 80 } } }, { M::weite, 2, {} }, { M::limit, 1, {} }, { M::lautheit, 0, {} } } },
-        { "Blues \xe2\x80\x93 live & offen",                 { true,  false, true,  false, true,  true,  true, true }, M::defaultOrder(),
+        { "Blues \xe2\x80\x93 live & offen",                 { true,  false, true,  false, true,  true,  false, true, true }, M::defaultOrder(),
           { { M::pult, 6, {} }, { M::bus, 1, { { "threshold", -12 }, { "mix", 65 } } }, { M::weite, 1, {} },
             { M::limit, 2, {} }, { M::lautheit, 0, {} } } },
-        { "Funk \xe2\x80\x93 dicht & tight",                 { false, true,  true,  true,  true,  true,  true, true }, M::defaultOrder(),
+        { "Funk \xe2\x80\x93 dicht & tight",                 { false, true,  true,  true,  true,  true,  false, true, true }, M::defaultOrder(),
           { { M::opto, 0, { { "pr", 35 }, { "mix", 70 } } }, { M::bus, 1, {} }, { M::trio, 1, {} },
             { M::weite, 1, {} }, { M::limit, 1, {} }, { M::lautheit, 0, {} } } },
-        { "Drei Kompressoren \xe2\x80\x93 je ein bisschen",  { false, true,  true,  true,  false, true,  true, true }, M::defaultOrder(),
+        { "Drei Kompressoren \xe2\x80\x93 je ein bisschen",  { false, true,  true,  true,  false, true,  false, true, true }, M::defaultOrder(),
           { { M::opto, 0, { { "pr", 20 }, { "mix", 100 } } }, { M::bus, 1, { { "threshold", -10 }, { "ratio", 0 } } },
             { M::trio, 1, { { "mix", 70 } } }, { M::limit, 2, {} }, { M::lautheit, 0, {} } } },
-        { "Streaming \xe2\x88\x92" "14 LUFS",                { true,  false, true,  true,  true,  true,  true, true }, M::defaultOrder(),
+        { "Streaming \xe2\x88\x92" "14 LUFS",                { true,  false, true,  true,  true,  true,  false, true, true }, M::defaultOrder(),
           { { M::pult, 6, {} }, { M::bus, 1, {} }, { M::trio, 1, {} }, { M::weite, 1, {} },
             { M::limit, 1, {} }, { M::lautheit, 0, {} } } },
-        { "Demo \xe2\x80\x93 laut",                          { false, false, true,  true,  true,  true,  true, true }, M::defaultOrder(),
+        { "Demo \xe2\x80\x93 laut",                          { false, false, true,  true,  true,  true,  false, true, true }, M::defaultOrder(),
           { { M::bus, 1, {} }, { M::trio, 1, {} }, { M::weite, 1, {} }, { M::limit, 3, {} }, { M::lautheit, 5, {} } } },
-        { "Live-Mitschnitt aufh\xc3\xbc" "bschen",              { true,  true,  false, true,  true,  true,  true, true }, { M::pult, M::trio, M::opto, M::bus, M::weite, M::limit },
+        { "Live-Mitschnitt aufh\xc3\xbc" "bschen",              { true,  true,  false, true,  true,  true,  false, true, true }, { M::pult, M::samt, M::trio, M::opto, M::bus, M::weite, M::limit },
           { { M::pult, 6, {} }, { M::trio, 2, { { "mix", 80 } } }, { M::opto, 0, { { "pr", 30 }, { "mix", 75 } } },
             { M::weite, 1, {} }, { M::limit, 2, {} }, { M::lautheit, 0, {} } } },
+        { "Schrille Aufnahme z\xc3\xa4hmen",                  { true,  false, true,  false, false, true,  true,  true, true }, M::defaultOrder(),
+          { { M::pult, 6, {} }, { M::samt, 8, { { "amount", 50 }, { "max", 7 } } }, { M::bus, 1, { { "mix", 70 } } },
+            { M::limit, 1, {} }, { M::lautheit, 0, {} } } },
     };
     return p;
 }
@@ -67,6 +71,7 @@ const std::array<MasterAudioProcessor::ItemInfo, MasterAudioProcessor::numItems>
         { "trio",     "TRIO",     false },
         { "weite",    "WEITE",    false },
         { "limit",    "LIMIT",    true  },
+        { "samt",     "SAMT",     false },
         { "lautheit", "LAUTHEIT", true  },
         { "referenz", "REFERENZ", true  },
     } };
@@ -127,6 +132,7 @@ MasterAudioProcessor::MasterAudioProcessor()
     fx[trio].processor     = std::make_unique<TrioAudioProcessor>();
     fx[weite].processor    = std::make_unique<WeiteAudioProcessor>();
     fx[limit].processor    = std::make_unique<LimitAudioProcessor>();
+    fx[samt].processor     = std::make_unique<SamtAudioProcessor>();
     fx[lautheit].processor = std::make_unique<LautheitAudioProcessor>();
     fx[referenz].processor = std::make_unique<ReferenzAudioProcessor>();
     for (auto& f : fx)
@@ -425,7 +431,9 @@ void MasterAudioProcessor::setStateInformation (const void* data, int sizeInByte
     {
         auto tree = juce::ValueTree::fromXml (*params);
         currentProgram = juce::jlimit (0, getNumPrograms() - 1, (int) tree.getProperty ("program", 0));
-        const auto ids = juce::StringArray::fromTokens (tree.getProperty ("order").toString(), ",", "");
+        auto ids = juce::StringArray::fromTokens (tree.getProperty ("order").toString(), ",", "");
+        if (ids.size() == numMovable - 1 && ! ids.contains ("samt"))
+            ids.insert (juce::jmax (0, ids.indexOf ("pult") + 1), "samt");      // Projekt aus der Zeit vor Samt
         if (ids.size() == numMovable)
         {
             Order o {};

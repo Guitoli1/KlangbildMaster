@@ -1,6 +1,6 @@
 # Klangbild Master
 
-Die komplette Mastering-Kette in einem Plugin – **Pult → Opto → Bus → Trio → Weite → Limit**, dazu
+Die komplette Mastering-Kette in einem Plugin – **Pult → Samt → Opto → Bus → Trio → Weite → Limit**, dazu
 **Lautheit** (Messung) und **Referenz** (A/B mit Referenzsongs) fest am Ende. Audio Unit für Logic Pro
 (außerdem VST3 und Standalone), gebaut mit [JUCE](https://juce.com). Gehört auf den **Stereo Out**.
 
@@ -16,8 +16,9 @@ Die komplette Mastering-Kette in einem Plugin – **Pult → Opto → Bus → Tr
 
 - **Kacheln oben:** anklicken = darunter erscheint die vollständige Oberfläche des Moduls (wie im Einzel-Plugin),
   Kippschalter = an/aus (knackfrei, ausgeschaltete Module kosten keine Rechenleistung).
-- **Umstecken per Ziehen:** Pult, Opto, Bus, Trio, Weite und Limit lassen sich in jede Reihenfolge ziehen –
+- **Umstecken per Ziehen:** Pult, Samt, Opto, Bus, Trio, Weite und Limit lassen sich in jede Reihenfolge ziehen –
   z. B. Trio vor den Opto oder den EQ hinter die Kompressoren. Lautheit und Referenz bleiben am Ende.
+- **Samt** (ab Werk aus) glättet schrille Resonanzen, bevor die Kompressoren arbeiten. Ältere Projekte laden unverändert.
 - **Kompressor-Übersicht:** eine Leiste zeigt gleichzeitig, wie viel Opto, Bus, Trio (Tiefen/Mitten/Höhen)
   und Limit gerade wegnehmen. Die **Mix**-Regler daneben steuern direkt die Parallelkompression der
   drei Kompressoren – so arbeitet jeder nur ein bisschen, statt einer kräftig.
@@ -38,6 +39,7 @@ Die komplette Mastering-Kette in einem Plugin – **Pult → Opto → Bus → Tr
 | Streaming −14 LUFS | Pult, Bus, Trio, Bass mono, Limit Streaming, Lautheit-Ziel −14 LUFS |
 | Demo – laut | Bus, Trio, Limit „Laut & druckvoll“, Lautheit-Ziel CD/laut |
 | Live-Mitschnitt aufhübschen | Pult → Trio (Bass bändigen) → Opto, Bass mono, Limit transparent |
+| Schrille Aufnahme zähmen | Pult, Samt (Resonanzen glätten), Bus parallel, Limit Streaming |
 
 Jedes Modul behält außerdem seine eigenen Programme und die Leiste **Meine Presets** (gemeinsam mit den Einzel-Plugins).
 

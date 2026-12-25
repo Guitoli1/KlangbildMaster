@@ -4,6 +4,7 @@
 #include "../Modules/Trio/PluginProcessor.h"
 #include "../Modules/Weite/PluginProcessor.h"
 #include "../Modules/Limit/PluginProcessor.h"
+#include "../Modules/Samt/PluginProcessor.h"
 #include "../Modules/Lautheit/PluginProcessor.h"
 #include "../Modules/Referenz/PluginProcessor.h"
 
@@ -41,6 +42,7 @@ const std::vector<kb::RackControl>& MasterRackModel::controls (int item)
                          { "x1", "TIEF/MITTE" }, { "x2", "MITTE/HOCH" }, { "mix", "MIX" }, { "output", "AUSGANG" } },
         /* weite    */ { { "width", "BREITE" }, { "monobass", "BASS MONO" }, { "monofreq", "MONO BIS" }, { "balance", "BALANCE" }, { "output", "AUSGANG" }, { "monitor", "ABH\xc3\x96REN" } },
         /* limit    */ { { "drive", "GAIN" }, { "ceiling", "CEILING" }, { "release", "RELEASE" }, { "clip", "CLIP" }, { "link", "STEREO-LINK" }, { "autorel", "AUTO-RELEASE" }, { "match", "GLEICH LAUT" } },
+        /* samt     */ { { "amount", "ST\xc3\x84RKE" }, { "sharp", "FEINHEIT" }, { "lo", "VON" }, { "hi", "BIS" }, { "speed", "TEMPO" }, { "max", "H\xc3\x96" "CHSTENS" }, { "mix", "MIX" }, { "delta", "ABH\xc3\x96REN", "DIFFERENZ", "NORMAL", 124 } },
         /* lautheit */ { { "target", "ZIEL", "", "", 210 }, { "transport", "MESSEN", "BEI PLAY", "IMMER", 124 } },
         /* referenz */ { { "ref", "H\xc3\x96REN", "REFERENZ", "MIX", 124 }, { "slot", "SONG", "", "", 74 }, { "band", "VERGLEICH" }, { "match", "GLEICH LAUT" }, { "sync", "MITLAUFEN" }, { "trim", "REF.-PEGEL" } },
     };
@@ -68,6 +70,9 @@ std::vector<float> MasterRackModel::reductions (int item)
         case MP::bus:   return { r.bus };
         case MP::trio:  return { r.trioLow, r.trioMid, r.trioHigh };
         case MP::limit: return { r.limit };
+        case MP::samt:
+            if (auto* s = dynamic_cast<SamtAudioProcessor*> (&module (item))) return { s->reductionDb.load() };
+            return {};
         default:        return {};
     }
 }
